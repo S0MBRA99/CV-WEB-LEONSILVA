@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll Horizontal con Fade y Expansión</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow-x: hidden;
+            background: #000;
+            scroll-behavior: smooth;
+        }
+
+        html {
+            scroll-snap-type: y mandatory;
+        }
+
+        /* Contenedor principal */
+        .scroll-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Contenedor de las secciones */
+        .sections-wrapper {
+            display: flex;
+            height: 100vh;
+            will-change: transform;
+        }
+
+        /* Cada sección */
+        .section {
+            min-width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: white;
+            font-weight: bold;
+            position: relative;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            clip-path: inset(0 0 0 0);
+        }
+
+        .section-1 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .section-2 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .section-3 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .section-4 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .section-5 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+
+        /* Estados de visibilidad */
+        .section.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .section.peek {
+            opacity: 0.3;
+            transform: scale(0.85);
+        }
+
+        /* Spacer para scroll */
+        .scroll-spacer {
+            height: 500vh;
+            pointer-events: none;
+        }
+
+        /* Puntos de anclaje para scroll snap */
+        .snap-point {
+            height: 100vh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+        }
+
+        /* Contenido */
+        .section-content {
+            text-align: center;
+            padding: 40px;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease 0.3s;
+        }
+
+        .section.visible .section-content {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .section-content h2 {
+            margin-bottom: 20px;
+            font-size: 64px;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.4);
+        }
+
+        .section-content p {
+            font-size: 24px;
+            opacity: 0.9;
+        }
+
+        /* Overlay de transición */
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+            opacity: 1;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+        }
+
+        .section.visible::before {
+            opacity: 0;
+        }
+
+        /* Indicador */
+        .scroll-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 14px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            z-index: 100;
+            animation: bounce 2s infinite;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        /* Contador */
+        .progress-counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            color: white;
+            font-size: 18px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            z-index: 100;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Barra de progreso */
+        .progress-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb, #4facfe, #43e97b);
+            z-index: 100;
+            transform-origin: left;
+            transition: transform 0.1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="scroll-container">
+        <div class="sections-wrapper" id="sectionsWrapper">
+            <div class="section section-1 visible">
+                <div class="section-content">
+                    <h2>Sección 1</h2>
+                    <p>Haz scroll hacia abajo ↓</p>
+                </div>
+            </div>
+            <div class="section section-2">
+                <div class="section-content">
+                    <h2>Sección 2</h2>
+                    <p>Aparece con fade y expansión ✨</p>
+                </div>
+            </div>
+            <div class="section section-3">
+                <div class="section-content">
+                    <h2>Sección 3</h2>
+                    <p>Primero se asoma un poco 👀</p>
+                </div>
+            </div>
+            <div class="section section-4">
+                <div class="section-content">
+                    <h2>Sección 4</h2>
+                    <p>Luego se expande completa 🎯</p>
+                </div>
+            </div>
+            <div class="section section-5">
+                <div class="section-content">
+                    <h2>Sección 5</h2>
+                    <p>¡Última sección! 🎉</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="scroll-spacer">
+        <div class="snap-point"></div>
+        <div class="snap-point"></div>
+        <div class="snap-point"></div>
+        <div class="snap-point"></div>
+        <div class="snap-point"></div>
+    </div>
+
+    <div class="scroll-indicator" id="scrollIndicator">
+        Scroll para ver la animación →
+    </div>
+
+    <div class="progress-counter" id="progressCounter">1 / 5</div>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <script>
+        const sectionsWrapper = document.getElementById('sectionsWrapper');
+        const scrollIndicator = document.getElementById('scrollIndicator');
+        const progressCounter = document.getElementById('progressCounter');
+        const progressBar = document.getElementById('progressBar');
+        const sections = document.querySelectorAll('.section');
+        const totalSections = sections.length;
+
+        function handleScroll() {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollProgress = Math.max(0, Math.min(1, scrollTop / docHeight));
+
+            // Movimiento horizontal
+            const maxTranslateX = (totalSections - 1) * window.innerWidth;
+            const translateX = scrollProgress * maxTranslateX;
+            sectionsWrapper.style.transform = `translateX(-${translateX}px)`;
+
+            // Calcular progreso por sección
+            const sectionProgress = scrollProgress * (totalSections - 1);
+            const currentSectionIndex = Math.floor(sectionProgress);
+            const sectionFraction = sectionProgress - currentSectionIndex;
+
+            // Actualizar visibilidad de cada sección
+            sections.forEach((section, index) => {
+                section.classList.remove('visible', 'peek');
+
+                if (index < currentSectionIndex) {
+                    // Secciones que ya pasaron - mantener visibles pero desvanecer
+                    section.style.opacity = '0.5';
+                    section.style.transform = 'scale(0.95)';
+                    section.style.clipPath = 'inset(0 0 0 0)';
+                } else if (index === currentSectionIndex) {
+                    // Sección actual - totalmente visible
+                    section.classList.add('visible');
+                    section.style.opacity = '1';
+                    section.style.transform = 'scale(1)';
+                    section.style.clipPath = 'inset(0 0 0 0)';
+                } else if (index === currentSectionIndex + 1) {
+                    // Siguiente sección - animación de entrada
+                    if (sectionFraction < 0.15) {
+                        // Empezando a aparecer (peek) - solo un poquito
+                        section.classList.add('peek');
+                        const peekProgress = sectionFraction / 0.15;
+                        section.style.opacity = peekProgress * 0.2;
+                        section.style.transform = `scale(0.8)`;
+                        // Solo se asoma un 15%
+                        section.style.clipPath = `inset(0 ${100 - peekProgress * 15}% 0 0)`;
+                    } else if (sectionFraction < 0.4) {
+                        // ¡PUM! Expansión rápida y completa
+                        const expandProgress = (sectionFraction - 0.15) / 0.25;
+                        section.classList.add('visible');
+                        section.style.opacity = expandProgress;
+                        section.style.transform = `scale(${0.8 + (expandProgress * 0.2)})`;
+                        section.style.clipPath = 'inset(0 0 0 0)';
+                    } else {
+                        // Ya totalmente visible y estable
+                        section.classList.add('visible');
+                        section.style.opacity = '1';
+                        section.style.transform = 'scale(1)';
+                        section.style.clipPath = 'inset(0 0 0 0)';
+                    }
+                } else {
+                    // Secciones futuras - no visibles
+                    section.style.opacity = '0';
+                    section.style.transform = 'scale(0.8)';
+                    section.style.clipPath = 'inset(0 100% 0 0)';
+                }
+            });
+
+            // Actualizar contador
+            const displaySection = Math.round(scrollProgress * (totalSections - 1)) + 1;
+            progressCounter.textContent = `${displaySection} / ${totalSections}`;
+
+            // Actualizar barra de progreso
+            progressBar.style.transform = `scaleX(${scrollProgress})`;
+
+            // Ocultar indicador
+            scrollIndicator.style.opacity = scrollProgress > 0.05 ? '0' : '1';
+        }
+
+        window.addEventListener('scroll', handleScroll);
+        handleScroll();
+
+        // Smooth scroll opcional
+        let isScrolling = false;
+        window.addEventListener('wheel', (e) => {
+            if (isScrolling) return;
+            isScrolling = true;
+            
+            window.scrollBy({
+                top: e.deltaY * 1.2,
+                behavior: 'auto'
+            });
+            
+            setTimeout(() => {
+                isScrolling = false;
+            }, 30);
+        }, { passive: true });
+    </script>
+</body>
+</html>
